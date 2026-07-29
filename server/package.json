@@ -1,0 +1,35 @@
+{
+  "name": "dentasync-server",
+  "version": "0.1.0",
+  "description": "DentaSync — multi-tenant dental clinic management SaaS (backend)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/db/seed.js",
+    "seed:reset": "node src/db/seed.js --reset",
+    "db:migrate": "psql \"$DATABASE_URL\" -f src/db/schema.sql"
+  },
+  "keywords": [
+    "saas",
+    "multi-tenant",
+    "dental",
+    "express"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "pg": "^8.12.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  }
+}

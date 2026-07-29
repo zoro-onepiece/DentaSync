@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Default brand theme — overridden at runtime per clinic (ThemeContext). */
+  --brand-primary: #2563eb;
+  --brand-secondary: #0f766e;
+  --brand-accent: #f59e0b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-800 antialiased;
+}
