@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { HeartPulse, AlertTriangle, CalendarClock } from 'lucide-react';
+import { HeartPulse, AlertTriangle, CalendarClock, CalendarPlus } from 'lucide-react';
 import api from '../../lib/api.js';
-import { Card } from '../../components/ui.jsx';
+import { Card, Button, JsonText } from '../../components/ui.jsx';
+import AiAssistant from '../../components/AiAssistant.jsx';
+import BookAppointment from '../../components/BookAppointment.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { StatusBadge, fmtDateTime } from '../../lib/appointments.jsx';
 
@@ -10,17 +12,21 @@ export default function PortalHome() {
   const [patient, setPatient] = useState(null);
   const [next, setNext] = useState(null);
   const [error, setError] = useState(null);
+  const [booking, setBooking] = useState(false);
 
-  useEffect(() => {
-    api.get('/portal/me').then((r) => setPatient(r.data.data.patient)).catch((e) => setError(e.message));
+  const loadNext = () =>
     api.get('/portal/appointments')
       .then((r) => {
         const upcoming = r.data.data.appointments
-          .filter((a) => new Date(a.scheduled_at) >= new Date() && !['cancelled', 'no_show'].includes(a.status))
+          .filter((a) => new Date(a.scheduled_at) >= new Date() && !['cancelled', 'no_show', 'rejected'].includes(a.status))
           .sort((x, y) => new Date(x.scheduled_at) - new Date(y.scheduled_at));
         setNext(upcoming[0] || null);
       })
       .catch(() => {});
+
+  useEffect(() => {
+    api.get('/portal/me').then((r) => setPatient(r.data.data.patient)).catch((e) => setError(e.message));
+    loadNext();
   }, []);
 
   return (
@@ -30,7 +36,7 @@ export default function PortalHome() {
 
       <Card className="flex items-start gap-4">
         <div className="rounded-lg bg-brand-primary/10 text-brand-primary p-3"><CalendarClock size={22} /></div>
-        <div>
+        <div className="flex-1">
           <p className="text-sm text-slate-500">Next appointment</p>
           {next ? (
             <>
@@ -42,18 +48,23 @@ export default function PortalHome() {
             <p className="font-medium text-slate-600">No upcoming appointments.</p>
           )}
         </div>
+        <Button onClick={() => setBooking(true)}><CalendarPlus size={16} className="inline mr-1" /> Book</Button>
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <h3 className="font-semibold flex items-center gap-2 mb-2"><HeartPulse size={18} className="text-brand-secondary" /> Medical History</h3>
-          <p className="text-sm text-slate-600 whitespace-pre-wrap">{patient?.medical_history || 'No medical history on file.'}</p>
+          <JsonText value={patient?.medical_history} fallback="No medical history on file." />
         </Card>
         <Card>
           <h3 className="font-semibold flex items-center gap-2 mb-2"><AlertTriangle size={18} className="text-brand-accent" /> Allergies</h3>
-          <p className="text-sm text-slate-600 whitespace-pre-wrap">{patient?.allergies || 'None recorded.'}</p>
+          <JsonText value={patient?.allergies} fallback="None recorded." />
         </Card>
       </div>
+
+      <AiAssistant title="Ask DentaSync" placeholder="Ask about appointments, dental care, or your visit…" />
+
+      {booking && <BookAppointment onClose={() => setBooking(false)} onBooked={loadNext} />}
     </div>
   );
 }

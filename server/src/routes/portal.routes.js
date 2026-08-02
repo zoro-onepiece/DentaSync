@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { ROLES } from '../constants/roles.js';
-import { myProfile, myAppointments, myInvoices } from '../controllers/portal.controller.js';
+import { myProfile, myAppointments, myInvoices, bookingOptions, bookAppointment } from '../controllers/portal.controller.js';
 
 const router = Router();
 
@@ -11,6 +11,8 @@ router.use(authorize(ROLES.PATIENT));
 
 router.get('/me', myProfile);
 router.get('/appointments', myAppointments);
+router.post('/appointments', bookAppointment);
+router.get('/booking-options', bookingOptions);
 router.get('/invoices', myInvoices);
 
 export default router;

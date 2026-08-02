@@ -19,11 +19,13 @@ import AdminSettings from './pages/admin/AdminSettings.jsx';
 // Doctor
 import DoctorSchedule from './pages/doctor/DoctorSchedule.jsx';
 import DoctorQueue from './pages/doctor/DoctorQueue.jsx';
+import DoctorAvailability from './pages/doctor/DoctorAvailability.jsx';
 
 // Reception
 import ReceptionQueue from './pages/reception/ReceptionQueue.jsx';
 import ReceptionRegister from './pages/reception/ReceptionRegister.jsx';
 import ReceptionBilling from './pages/reception/ReceptionBilling.jsx';
+import ReceptionRequests from './pages/reception/ReceptionRequests.jsx';
 
 // Patient portal
 import PortalHome from './pages/portal/PortalHome.jsx';
@@ -79,6 +81,8 @@ export default function App() {
         <Route path="/dashboard" element={<ProtectedRoute roles={STAFF}><DashboardHome /></ProtectedRoute>} />
         <Route path="/dashboard/queue" element={<ProtectedRoute roles={[ROLES.DOCTOR, ROLES.RECEPTIONIST]}><QueuePage /></ProtectedRoute>} />
         <Route path="/dashboard/schedule" element={<ProtectedRoute roles={[ROLES.DOCTOR]}><DoctorSchedule /></ProtectedRoute>} />
+        <Route path="/dashboard/availability" element={<ProtectedRoute roles={[ROLES.DOCTOR]}><DoctorAvailability /></ProtectedRoute>} />
+        <Route path="/dashboard/requests" element={<ProtectedRoute roles={[ROLES.CLINIC_ADMIN, ROLES.RECEPTIONIST]}><ReceptionRequests /></ProtectedRoute>} />
         <Route path="/dashboard/branches" element={<ProtectedRoute roles={ADMIN}><AdminBranches /></ProtectedRoute>} />
         <Route path="/dashboard/staff" element={<ProtectedRoute roles={ADMIN}><AdminStaff /></ProtectedRoute>} />
         <Route path="/dashboard/settings" element={<ProtectedRoute roles={ADMIN}><AdminSettings /></ProtectedRoute>} />

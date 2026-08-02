@@ -193,6 +193,42 @@ const seedPatientData = async (client) => {
       '50000001-0000-0000-0000-000000000002',
     ]
   );
+
+  // A pending request from the portal patient, so the reception Requests page
+  // has something to approve on first run.
+  await client.query(
+    `INSERT INTO appointments
+       (id, clinic_id, branch_id, patient_id, doctor_id, service_id, status, scheduled_at, duration_min, notes)
+     VALUES ($1, $2, $3, $4, $5, $6, 'pending', now() + interval '1 day', 30, 'Requested via patient portal')
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      'a9000001-0000-0000-0000-000000000004',
+      CLINIC,
+      BRANCH.main,
+      PATIENT_PROFILE,
+      'd1000001-0000-0000-0000-000000000002',
+      '50000001-0000-0000-0000-000000000003',
+    ]
+  );
+};
+
+// Weekly working hours (Mon–Fri 09:00–17:00, 30-min slots) for both seeded
+// doctors at their home branches — gives the patient slot picker real data.
+const seedAvailability = async (client) => {
+  const doctors = [
+    { id: 'd1000001-0000-0000-0000-000000000002', branch: BRANCH.main },
+    { id: 'd1000001-0000-0000-0000-000000000005', branch: BRANCH.downtown },
+  ];
+  for (const doc of doctors) {
+    for (let day = 1; day <= 5; day++) {
+      await client.query(
+        `INSERT INTO doctor_availability (clinic_id, doctor_id, branch_id, day_of_week, start_time, end_time, slot_minutes)
+         VALUES ($1, $2, $3, $4, '09:00', '17:00', 30)
+         ON CONFLICT (doctor_id, branch_id, day_of_week, start_time) DO NOTHING`,
+        [CLINIC, doc.id, doc.branch, day]
+      );
+    }
+  }
 };
 
 const seedInvoice = async (client) => {
@@ -253,6 +289,7 @@ const main = async () => {
     await seedServices(client);
     await seedUsers(client);
     await seedPatientData(client);
+    await seedAvailability(client);
     await seedInvoice(client);
     await client.query('COMMIT');
   } catch (err) {

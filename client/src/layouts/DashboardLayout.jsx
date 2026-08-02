@@ -2,7 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import {
   LayoutDashboard, Calendar, Users, Receipt, Building2, Settings,
-  Stethoscope, LogOut, Menu, X, Activity,
+  Stethoscope, LogOut, Menu, X, Activity, CalendarRange, Inbox,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ROLES, ROLE_LABELS } from '../lib/roles.js';
@@ -22,9 +22,11 @@ const NAV_BY_ROLE = {
   [ROLES.DOCTOR]: [
     { to: '/dashboard', label: 'Schedule', icon: Calendar, end: true },
     { to: '/dashboard/queue', label: 'Patient Queue', icon: Activity },
+    { to: '/dashboard/availability', label: 'Availability', icon: CalendarRange },
   ],
   [ROLES.RECEPTIONIST]: [
     { to: '/dashboard', label: 'Queue', icon: Activity, end: true },
+    { to: '/dashboard/requests', label: 'Requests', icon: Inbox },
     { to: '/dashboard/register', label: 'Walk-in', icon: Users },
     { to: '/dashboard/billing', label: 'Billing', icon: Receipt },
   ],

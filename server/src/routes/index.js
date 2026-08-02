@@ -8,6 +8,8 @@ import invoiceRoutes from './invoice.routes.js';
 import analyticsRoutes from './analytics.routes.js';
 import userRoutes from './user.routes.js';
 import portalRoutes from './portal.routes.js';
+import aiRoutes from './ai.routes.js';
+import availabilityRoutes from './availability.routes.js';
 
 const router = Router();
 
@@ -22,5 +24,7 @@ router.use('/invoices', invoiceRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/users', userRoutes);
 router.use('/portal', portalRoutes);
+router.use('/ai', aiRoutes);
+router.use('/availability', availabilityRoutes);
 
 export default router;

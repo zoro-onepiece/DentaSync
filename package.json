@@ -4,14 +4,18 @@
   "private": true,
   "description": "DentaSync — multi-tenant dental clinic management SaaS (monorepo root)",
   "scripts": {
+    "predev": "node scripts/free-ports.mjs 4000 5173",
     "dev": "concurrently -k -n server,client -c cyan,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
+    "ports:free": "node scripts/free-ports.mjs 4000 5173",
     "seed": "npm --prefix server run seed",
+    "seed:reset": "npm --prefix server run seed:reset",
     "build": "npm --prefix client run build",
     "setup": "npm install && npm --prefix server install && npm --prefix client install"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "kill-port": "^2.0.1"
   }
 }

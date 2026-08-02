@@ -3,6 +3,7 @@ import { Users, CalendarCheck, DollarSign, Building2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid } from 'recharts';
 import api from '../../lib/api.js';
 import { Card, StatCard } from '../../components/ui.jsx';
+import AiAssistant from '../../components/AiAssistant.jsx';
 
 const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
@@ -73,6 +74,8 @@ export default function AdminOverview() {
           ))}
         </div>
       </Card>
+
+      <AiAssistant title="Clinic AI Assistant" placeholder="Ask about clinic operations, scheduling, or dental care…" />
     </div>
   );
 }

@@ -29,8 +29,14 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
-  CREATE TYPE appointment_status AS ENUM ('booked', 'checked_in', 'in_progress', 'completed', 'cancelled', 'no_show');
+  CREATE TYPE appointment_status AS ENUM ('pending', 'booked', 'checked_in', 'in_progress', 'completed', 'cancelled', 'no_show', 'rejected');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- Upgrade path for databases created before the booking-approval workflow: the
+-- CREATE TYPE above is skipped when the type already exists, so add the new
+-- values explicitly. ADD VALUE IF NOT EXISTS is idempotent and safe to re-run.
+ALTER TYPE appointment_status ADD VALUE IF NOT EXISTS 'pending';
+ALTER TYPE appointment_status ADD VALUE IF NOT EXISTS 'rejected';
 
 DO $$ BEGIN
   CREATE TYPE invoice_status AS ENUM ('draft', 'issued', 'paid', 'partial', 'void');
@@ -168,12 +174,37 @@ CREATE TABLE IF NOT EXISTS appointments (
   guest_phone   TEXT,
   guest_email   TEXT,
   notes         TEXT,
+  -- Reason attached to a status change (e.g. a rejection reason or reschedule note).
+  status_reason TEXT,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_appts_clinic ON appointments(clinic_id);
 CREATE INDEX IF NOT EXISTS idx_appts_clinic_branch_date ON appointments(clinic_id, branch_id, scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_appts_doctor_date ON appointments(doctor_id, scheduled_at);
+-- Column added after initial release; keep re-runs of schema.sql working on older DBs.
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS status_reason TEXT;
+
+-- ---------------------------------------------------------------------------
+-- doctor_availability  (recurring weekly working hours per doctor + branch)
+--   Drives the patient portal's real-time slot picker: a booking request must
+--   fall inside one of these windows on the matching day-of-week.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS doctor_availability (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  clinic_id    UUID NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+  doctor_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  branch_id    UUID NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+  day_of_week  SMALLINT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6), -- 0 = Sunday
+  start_time   TIME NOT NULL,
+  end_time     TIME NOT NULL,
+  slot_minutes INTEGER NOT NULL DEFAULT 30,
+  is_active    BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (doctor_id, branch_id, day_of_week, start_time)
+);
+CREATE INDEX IF NOT EXISTS idx_availability_lookup ON doctor_availability(clinic_id, doctor_id, branch_id, day_of_week);
 
 -- ---------------------------------------------------------------------------
 -- consultations  (doctor's notes for a completed/in-progress appointment)

@@ -13,12 +13,29 @@ const ROLE_BADGE = {
   [ROLES.PATIENT]: 'bg-slate-100 text-slate-600',
 };
 
+function BranchChip({ active, onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+        active
+          ? 'border-brand-primary bg-brand-primary text-white'
+          : 'border-slate-200 bg-white text-slate-600 hover:border-brand-primary/40'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function AdminStaff() {
   const [users, setUsers] = useState([]);
   const [branches, setBranches] = useState([]);
   const [form, setForm] = useState(BLANK);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [branchFilter, setBranchFilter] = useState('all');
 
   const load = () =>
     Promise.all([api.get('/users'), api.get('/branches')])
@@ -52,11 +69,33 @@ export default function AdminStaff() {
   };
 
   const staff = users.filter((u) => u.role !== ROLES.PATIENT);
+  const visibleStaff = staff.filter((u) => {
+    if (branchFilter === 'all') return true;
+    if (branchFilter === 'none') return !u.branch_id;
+    return u.branch_id === branchFilter;
+  });
+  const countFor = (id) => staff.filter((u) => (id === 'none' ? !u.branch_id : u.branch_id === id)).length;
 
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-semibold">Staff & Assignments</h2>
       {error && <p className="rounded-lg bg-red-50 text-red-700 text-sm px-3 py-2">{error}</p>}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <BranchChip active={branchFilter === 'all'} onClick={() => setBranchFilter('all')}>
+          All branches · {staff.length}
+        </BranchChip>
+        {branches.map((b) => (
+          <BranchChip key={b.id} active={branchFilter === b.id} onClick={() => setBranchFilter(b.id)}>
+            {b.name} · {countFor(b.id)}
+          </BranchChip>
+        ))}
+        {countFor('none') > 0 && (
+          <BranchChip active={branchFilter === 'none'} onClick={() => setBranchFilter('none')}>
+            Unassigned · {countFor('none')}
+          </BranchChip>
+        )}
+      </div>
 
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-sm">
@@ -69,7 +108,7 @@ export default function AdminStaff() {
             </tr>
           </thead>
           <tbody>
-            {staff.map((u) => (
+            {visibleStaff.map((u) => (
               <tr key={u.id} className="border-t border-slate-100">
                 <td className="px-4 py-3 font-medium">{u.full_name}{u.specialty ? ` · ${u.specialty}` : ''}</td>
                 <td className="px-4 py-3">
@@ -78,11 +117,15 @@ export default function AdminStaff() {
                   </span>
                 </td>
                 <td className="px-4 py-3 hidden sm:table-cell text-slate-500">{u.email}</td>
-                <td className="px-4 py-3 hidden md:table-cell text-slate-500">{u.branch_name || '—'}</td>
+                <td className="px-4 py-3 hidden md:table-cell">
+                  {u.branch_name
+                    ? <span className="rounded-full bg-brand-primary/10 text-brand-primary px-2 py-0.5 text-xs">{u.branch_name}</span>
+                    : <span className="text-slate-400 text-xs">Unassigned</span>}
+                </td>
               </tr>
             ))}
-            {staff.length === 0 && (
-              <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">No staff yet.</td></tr>
+            {visibleStaff.length === 0 && (
+              <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">No staff in this view.</td></tr>
             )}
           </tbody>
         </table>

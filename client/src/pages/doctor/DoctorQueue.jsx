@@ -1,23 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Activity, Stethoscope, Printer, ChevronRight } from 'lucide-react';
+import { Activity, Stethoscope, Printer, ChevronRight, Sparkles } from 'lucide-react';
 import api from '../../lib/api.js';
 import { Card, Button } from '../../components/ui.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useFeature } from '../../lib/useFeature.js';
 import { StatusBadge, fmtTime, todayISO } from '../../lib/appointments.jsx';
+import { printPrescription } from '../../lib/print.js';
 
 // Doctor's live queue for today: advance status + capture consultation notes and
 // generate a printable prescription. Prescription printing is client-side.
 export default function DoctorQueue() {
   const { user } = useAuth();
+  const aiEnabled = useFeature('ai_assistant');
   const [appts, setAppts] = useState([]);
   const [error, setError] = useState(null);
   const [active, setActive] = useState(null); // appointment under consultation
   const [notes, setNotes] = useState('');
   const [rx, setRx] = useState('');
+  const [summary, setSummary] = useState('');
+  const [summarizing, setSummarizing] = useState(false);
 
   const load = () =>
     api.get('/appointments', { params: { date: todayISO() } })
-      .then((res) => setAppts(res.data.data.appointments.filter((a) => !['completed', 'cancelled', 'no_show'].includes(a.status))))
+      .then((res) => setAppts(res.data.data.appointments.filter((a) => !['pending', 'completed', 'cancelled', 'no_show', 'rejected'].includes(a.status))))
       .catch((e) => setError(e.message));
 
   useEffect(() => { load(); }, []);
@@ -35,26 +40,31 @@ export default function DoctorQueue() {
     setActive(a);
     setNotes(a.notes || '');
     setRx('');
+    setSummary('');
     if (a.status === 'checked_in') setStatus(a.id, 'in_progress');
   };
 
-  const printRx = () => {
-    const w = window.open('', '_blank');
-    w.document.write(`
-      <html><head><title>Prescription</title>
-      <style>body{font-family:sans-serif;padding:40px;color:#0f172a}h1{color:#2563eb}
-      .row{margin:8px 0}pre{white-space:pre-wrap;font-family:inherit;border:1px solid #e2e8f0;padding:12px;border-radius:8px}</style>
-      </head><body>
-      <h1>℞ Prescription</h1>
-      <div class="row"><strong>Patient:</strong> ${active?.patient_name || active?.guest_name || ''}</div>
-      <div class="row"><strong>Doctor:</strong> ${user?.fullName || ''}</div>
-      <div class="row"><strong>Date:</strong> ${new Date().toLocaleDateString()}</div>
-      <h3>Consultation notes</h3><pre>${(notes || '—').replace(/</g, '&lt;')}</pre>
-      <h3>Medication</h3><pre>${(rx || '—').replace(/</g, '&lt;')}</pre>
-      </body></html>`);
-    w.document.close();
-    w.print();
+  const summarize = async () => {
+    if (!notes.trim()) return;
+    setSummarizing(true);
+    setError(null);
+    try {
+      const r = await api.post('/ai/summarize-notes', { notes: notes.trim() });
+      setSummary(r.data.data.summary);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSummarizing(false);
+    }
   };
+
+  const printRx = () =>
+    printPrescription({
+      patientName: active?.patient_name || active?.guest_name || '',
+      doctorName: user?.fullName || '',
+      notes,
+      medication: rx,
+    });
 
   return (
     <div className="space-y-6">
@@ -89,6 +99,16 @@ export default function DoctorQueue() {
                 <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               </label>
+              {aiEnabled && (
+                <div>
+                  <Button variant="outline" onClick={summarize} disabled={summarizing || !notes.trim()}>
+                    <Sparkles size={14} className="inline mr-1 text-brand-primary" /> {summarizing ? 'Summarizing…' : 'Summarize notes'}
+                  </Button>
+                  {summary && (
+                    <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">{summary}</p>
+                  )}
+                </div>
+              )}
               <label className="block">
                 <span className="text-sm font-medium text-slate-700">Prescription</span>
                 <textarea value={rx} onChange={(e) => setRx(e.target.value)} rows={4}

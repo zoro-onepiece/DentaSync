@@ -71,15 +71,22 @@ export const createAppointment = asyncHandler(async (req, res) => {
 });
 
 const statusSchema = z.object({
-  status: z.enum(['booked', 'checked_in', 'in_progress', 'completed', 'cancelled', 'no_show']),
+  status: z.enum(['pending', 'booked', 'checked_in', 'in_progress', 'completed', 'cancelled', 'no_show', 'rejected']),
+  reason: z.string().optional(),
+  scheduledAt: z.string().optional(), // set to reschedule while approving
 });
 
-// PATCH /api/appointments/:id/status — queue management / check-in
+// PATCH /api/appointments/:id/status — queue management / check-in / approve / reject
 export const updateStatus = asyncHandler(async (req, res) => {
-  const { status } = statusSchema.parse(req.body);
+  const { status, reason, scheduledAt } = statusSchema.parse(req.body);
   const { rows } = await query(
-    'UPDATE appointments SET status = $3, updated_at = now() WHERE id = $1 AND clinic_id = $2 RETURNING *',
-    [req.params.id, req.clinicId, status]
+    `UPDATE appointments SET
+       status = $3,
+       status_reason = COALESCE($4, status_reason),
+       scheduled_at = COALESCE($5, scheduled_at),
+       updated_at = now()
+     WHERE id = $1 AND clinic_id = $2 RETURNING *`,
+    [req.params.id, req.clinicId, status, reason ?? null, scheduledAt ?? null]
   );
   if (!rows[0]) throw new HttpError(404, 'Appointment not found.');
   return ok(res, { appointment: rows[0] });

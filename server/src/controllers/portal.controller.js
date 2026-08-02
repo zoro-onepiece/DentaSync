@@ -1,5 +1,7 @@
+import { z } from 'zod';
 import { query } from '../config/db.js';
-import { asyncHandler, ok } from '../utils/http.js';
+import { asyncHandler, ok, HttpError } from '../utils/http.js';
+import { ROLES } from '../constants/roles.js';
 
 // Resolves the patient profile linked to the logged-in portal user (tenant-scoped).
 const getMyPatient = async (userId, clinicId) => {
@@ -42,4 +44,56 @@ export const myInvoices = asyncHandler(async (req, res) => {
     [req.clinicId, patient.id]
   );
   return ok(res, { invoices: rows });
+});
+
+// GET /api/portal/booking-options — branches, doctors and services the patient can
+// pick from when booking. Patients can't reach the staff-only /users or /branches
+// admin endpoints, so this one call feeds the whole booking form.
+export const bookingOptions = asyncHandler(async (req, res) => {
+  const [branches, doctors, services] = await Promise.all([
+    query('SELECT id, name FROM branches WHERE clinic_id = $1 AND is_active = TRUE ORDER BY name', [req.clinicId]),
+    query(
+      `SELECT id, full_name, specialty, branch_id FROM users
+       WHERE clinic_id = $1 AND role = $2 AND is_active = TRUE ORDER BY full_name`,
+      [req.clinicId, ROLES.DOCTOR]
+    ),
+    query('SELECT id, name, duration_min FROM services WHERE clinic_id = $1 AND is_active = TRUE ORDER BY name', [req.clinicId]),
+  ]);
+  return ok(res, { branches: branches.rows, doctors: doctors.rows, services: services.rows });
+});
+
+const bookSchema = z.object({
+  branchId: z.string().uuid(),
+  doctorId: z.string().uuid(),
+  serviceId: z.string().uuid().optional(),
+  scheduledAt: z.string(),
+  notes: z.string().optional(),
+});
+
+// POST /api/portal/appointments — patient requests an appointment (status: pending)
+export const bookAppointment = asyncHandler(async (req, res) => {
+  const patient = await getMyPatient(req.user.id, req.clinicId);
+  if (!patient) throw new HttpError(404, 'No patient profile is linked to your account.');
+  const b = bookSchema.parse(req.body);
+
+  // Guard against double-booking the same doctor slot.
+  const clash = await query(
+    `SELECT 1 FROM appointments
+     WHERE clinic_id = $1 AND doctor_id = $2 AND scheduled_at = $3
+       AND status IN ('pending', 'booked', 'checked_in', 'in_progress')`,
+    [req.clinicId, b.doctorId, b.scheduledAt]
+  );
+  if (clash.rowCount) throw new HttpError(409, 'That time slot has just been taken. Please pick another.');
+
+  const service = b.serviceId
+    ? await query('SELECT duration_min FROM services WHERE id = $1 AND clinic_id = $2', [b.serviceId, req.clinicId])
+    : null;
+  const durationMin = service?.rows[0]?.duration_min ?? 30;
+
+  const { rows } = await query(
+    `INSERT INTO appointments (clinic_id, branch_id, patient_id, doctor_id, service_id, status, scheduled_at, duration_min, notes)
+     VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8) RETURNING *`,
+    [req.clinicId, b.branchId, patient.id, b.doctorId, b.serviceId ?? null, b.scheduledAt, durationMin, b.notes ?? null]
+  );
+  return ok(res, { appointment: rows[0] }, 201);
 });

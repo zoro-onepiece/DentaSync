@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Receipt, Plus, Trash2, Printer, CreditCard } from 'lucide-react';
 import api from '../../lib/api.js';
 import { Card, Button, Field } from '../../components/ui.jsx';
+import { printInvoice, money } from '../../lib/print.js';
 
-const money = (n) => `$${Number(n || 0).toFixed(2)}`;
 const STATUS_STYLE = {
   paid: 'bg-green-100 text-green-700',
   partial: 'bg-amber-100 text-amber-700',
@@ -79,27 +79,12 @@ export default function ReceptionBilling() {
     }
   };
 
-  const printInvoice = () => {
-    const { invoice, items: lines, payments } = selected;
-    const w = window.open('', '_blank');
-    w.document.write(`
-      <html><head><title>${invoice.invoice_number}</title>
-      <style>body{font-family:sans-serif;padding:40px;color:#0f172a}h1{color:#2563eb}
-      table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #e2e8f0;padding:8px;text-align:left}
-      .right{text-align:right}</style></head><body>
-      <h1>Invoice ${invoice.invoice_number}</h1>
-      <p>Status: ${invoice.status}</p>
-      <table><thead><tr><th>Description</th><th>Qty</th><th class="right">Unit</th><th class="right">Total</th></tr></thead>
-      <tbody>${lines.map((l) => `<tr><td>${l.description}</td><td>${l.quantity}</td><td class="right">${money(l.unit_price)}</td><td class="right">${money(l.line_total)}</td></tr>`).join('')}</tbody></table>
-      <p class="right">Subtotal: ${money(invoice.subtotal)}</p>
-      <p class="right">Tax: ${money(invoice.tax)}</p>
-      <p class="right"><strong>Total: ${money(invoice.total)}</strong></p>
-      <h3>Payments</h3>
-      <ul>${payments.map((p) => `<li>${money(p.amount)} — ${p.method}</li>`).join('') || '<li>None</li>'}</ul>
-      </body></html>`);
-    w.document.close();
-    w.print();
-  };
+  const printInvoiceDoc = () =>
+    printInvoice({
+      invoice: selected.invoice,
+      items: selected.items,
+      payments: selected.payments,
+    });
 
   return (
     <div className="space-y-6">
@@ -179,7 +164,7 @@ export default function ReceptionBilling() {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h3 className="font-semibold">{selected.invoice.invoice_number} — {money(selected.invoice.total)}</h3>
-            <Button variant="outline" onClick={printInvoice}><Printer size={16} className="inline mr-1" /> Print</Button>
+            <Button variant="outline" onClick={printInvoiceDoc}><Printer size={16} className="inline mr-1" /> Print</Button>
           </div>
           <table className="w-full text-sm mb-4">
             <tbody>

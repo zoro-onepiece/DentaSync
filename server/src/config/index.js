@@ -16,4 +16,9 @@ export const config = {
     secret: process.env.JWT_SECRET || 'insecure_dev_secret_change_me',
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   },
+  gemini: {
+    apiKey: process.env.GEMINI_API_KEY,
+    model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+    timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 10000,
+  },
 };

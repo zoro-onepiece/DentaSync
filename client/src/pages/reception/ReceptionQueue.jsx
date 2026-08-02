@@ -17,7 +17,7 @@ export default function ReceptionQueue() {
 
   const load = () =>
     api.get('/appointments', { params: { date: todayISO() } })
-      .then((res) => setAppts(res.data.data.appointments))
+      .then((res) => setAppts(res.data.data.appointments.filter((a) => !['pending', 'rejected'].includes(a.status))))
       .catch((e) => setError(e.message));
 
   useEffect(() => { load(); }, []);
