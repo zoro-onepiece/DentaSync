@@ -4,6 +4,7 @@ import { ROLES } from '../constants/roles.js';
 import {
   getCurrentClinic,
   getPublicClinic,
+  listPublicClinics,
   updateCurrentClinic,
   listFeatures,
   toggleFeature,
@@ -11,7 +12,8 @@ import {
 
 const router = Router();
 
-// Public — landing page bootstrap (clinic, branches, services)
+// Public — signup clinic picker + landing page bootstrap
+router.get('/public', listPublicClinics);
 router.get('/public/:slug', getPublicClinic);
 
 // Authenticated (tenant-scoped)

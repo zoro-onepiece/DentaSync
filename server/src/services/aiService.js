@@ -53,6 +53,8 @@ export async function generate(prompt, systemInstruction) {
     if (isRateLimit(err)) {
       throw new HttpError(429, 'AI service rate limit reached. Please try again in a few moments.');
     }
+    // Surface the real SDK cause (e.g. invalid model name) for local debugging.
+    console.error('[AI Service Error]:', err);
     throw new HttpError(503, 'The AI service is temporarily unavailable.');
   } finally {
     clearTimeout(timer);

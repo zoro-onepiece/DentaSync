@@ -16,23 +16,36 @@ const ports = process.argv.slice(2).map(Number).filter(Boolean);
 /** Resolves true when something is currently accepting connections on `port`. */
 const inUse = (port) =>
   new Promise((resolve) => {
+    // Guarantee the promise settles exactly once, even if events race.
+    let done = false;
+    const settle = (value) => {
+      if (done) return;
+      done = true;
+      socket.destroy();
+      resolve(value);
+    };
     const socket = net
       .connect({ port, host: '127.0.0.1' })
       .setTimeout(400)
-      .once('connect', () => socket.destroy() || resolve(true))
-      .once('timeout', () => socket.destroy() || resolve(false))
-      .once('error', () => resolve(false));
+      .once('connect', () => settle(true))
+      .once('timeout', () => settle(false))
+      .once('error', () => settle(false));
   });
 
-for (const port of ports) {
-  if (!(await inUse(port))) {
-    console.log(`[ports] ${port} already free.`);
-    continue;
+(async () => {
+  for (const port of ports) {
+    if (!(await inUse(port))) {
+      console.log(`[ports] ${port} already free.`);
+      continue;
+    }
+    try {
+      await kill(port, 'tcp');
+      console.log(`[ports] Freed ${port}.`);
+    } catch (err) {
+      console.warn(`[ports] Could not free ${port}: ${err.message}`);
+    }
   }
-  try {
-    await kill(port, 'tcp');
-    console.log(`[ports] Freed ${port}.`);
-  } catch (err) {
-    console.warn(`[ports] Could not free ${port}: ${err.message}`);
-  }
-}
+})().catch((err) => {
+  // Never block `npm run dev` — report and exit clean.
+  console.warn(`[ports] Skipped port cleanup: ${err.message}`);
+});

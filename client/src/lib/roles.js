@@ -23,12 +23,13 @@ export const ROLE_LABELS = {
 };
 
 /**
- * Where each role lands after login. Staff share /dashboard (its content is
- * role-aware); patients go to their appointments.
+ * Where each role lands after login. Super Admin gets the SaaS-wide dashboard;
+ * Clinic Admin gets the tenant overview; Doctor/Receptionist share the
+ * role-aware /dashboard; patients go to their appointments.
  */
 export const HOME_BY_ROLE = {
-  [ROLES.SUPER_ADMIN]: '/dashboard',
-  [ROLES.CLINIC_ADMIN]: '/dashboard',
+  [ROLES.SUPER_ADMIN]: '/superadmin-dashboard',
+  [ROLES.CLINIC_ADMIN]: '/dashboard/overview',
   [ROLES.DOCTOR]: '/dashboard',
   [ROLES.RECEPTIONIST]: '/dashboard',
   [ROLES.PATIENT]: '/my-appointments',

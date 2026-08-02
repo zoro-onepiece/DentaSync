@@ -9,15 +9,20 @@ import { ROLES, ROLE_LABELS } from '../lib/roles.js';
 
 // Role → nav items. Drives the sidebar so each role sees only its own tools.
 const ADMIN_NAV = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/dashboard/overview', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/dashboard/branches', label: 'Branches', icon: Building2 },
   { to: '/dashboard/staff', label: 'Staff', icon: Users },
   { to: '/dashboard/billing', label: 'Billing', icon: Receipt },
   { to: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
+// Super Admin owns the platform, not a clinic — a single system-wide view.
+const SUPERADMIN_NAV = [
+  { to: '/superadmin-dashboard', label: 'System', icon: LayoutDashboard, end: true },
+];
+
 const NAV_BY_ROLE = {
-  [ROLES.SUPER_ADMIN]: ADMIN_NAV,
+  [ROLES.SUPER_ADMIN]: SUPERADMIN_NAV,
   [ROLES.CLINIC_ADMIN]: ADMIN_NAV,
   [ROLES.DOCTOR]: [
     { to: '/dashboard', label: 'Schedule', icon: Calendar, end: true },

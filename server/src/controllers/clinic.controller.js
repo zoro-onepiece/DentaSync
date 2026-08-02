@@ -13,9 +13,16 @@ export const getCurrentClinic = asyncHandler(async (req, res) => {
   return ok(res, { clinic: rows[0], features: flags.rows });
 });
 
-// GET /api/clinics/public/:slug — public info for the landing page (no auth)
-export const getPublicClinic = asyncHandler(async (req, res) => {
+// GET /api/clinics/public — active clinics for the signup picker (no auth)
+export const listPublicClinics = asyncHandler(async (req, res) => {
   const { rows } = await query(
+    'SELECT name, slug FROM clinics WHERE is_active = TRUE ORDER BY name'
+  );
+  return ok(res, { clinics: rows });
+});
+
+// GET /api/clinics/public/:slug — public info for the landing page (no auth)
+export const getPublicClinic = asyncHandler(async (req, res) => {  const { rows } = await query(
     'SELECT id, name, slug, theme, logo_url, contact_email, contact_phone FROM clinics WHERE slug = $1 AND is_active = TRUE',
     [req.params.slug]
   );

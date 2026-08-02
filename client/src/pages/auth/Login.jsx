@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Stethoscope } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
-import { Button, Field } from '../components/ui.jsx';
-import { ROLES, ROLE_LABELS, homeFor } from '../lib/roles.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { Button, Field } from '../../components/ui.jsx';
+import { ROLES, ROLE_LABELS, homeFor } from '../../lib/roles.js';
 
 // Seeded dummy accounts — see server/src/db/seed.js (npm run seed).
 const TEST_PASSWORD = 'password123';
@@ -66,6 +66,12 @@ export default function Login() {
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Signing in…' : 'Sign in'}
           </Button>
+          <p className="text-center text-sm text-slate-500">
+            New to DentaSync?{' '}
+            <Link to="/signup" className="font-medium text-brand-primary hover:underline">
+              Create an account
+            </Link>
+          </p>
         </form>
 
         {/* Local-dev convenience: one click per seeded role. */}

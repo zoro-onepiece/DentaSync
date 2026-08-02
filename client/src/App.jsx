@@ -6,12 +6,14 @@ import { ROLES, homeFor } from './lib/roles.js';
 
 // Public
 import Landing from './pages/Landing.jsx';
-import Login from './pages/Login.jsx';
+import Login from './pages/auth/Login.jsx';
+import Signup from './pages/auth/Signup.jsx';
 import GuestBooking from './pages/GuestBooking.jsx';
 import BranchLocator from './pages/BranchLocator.jsx';
 
 // Admin
 import AdminOverview from './pages/admin/AdminOverview.jsx';
+import SuperAdminDashboard from './pages/admin/SuperAdminDashboard.jsx';
 import AdminBranches from './pages/admin/AdminBranches.jsx';
 import AdminStaff from './pages/admin/AdminStaff.jsx';
 import AdminSettings from './pages/admin/AdminSettings.jsx';
@@ -43,8 +45,9 @@ function DashboardHome() {
   const { user } = useAuth();
   switch (user?.role) {
     case ROLES.SUPER_ADMIN:
+      return <Navigate to="/superadmin-dashboard" replace />;
     case ROLES.CLINIC_ADMIN:
-      return <AdminOverview />;
+      return <Navigate to="/dashboard/overview" replace />;
     case ROLES.DOCTOR:
       return <DoctorSchedule />;
     case ROLES.RECEPTIONIST:
@@ -66,6 +69,7 @@ export default function App() {
       {/* Public site */}
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
       <Route path="/book" element={<GuestBooking />} />
       <Route path="/branches" element={<BranchLocator />} />
 
@@ -79,6 +83,8 @@ export default function App() {
       >
         {/* Staff */}
         <Route path="/dashboard" element={<ProtectedRoute roles={STAFF}><DashboardHome /></ProtectedRoute>} />
+        <Route path="/superadmin-dashboard" element={<ProtectedRoute roles={[ROLES.SUPER_ADMIN]}><SuperAdminDashboard /></ProtectedRoute>} />
+        <Route path="/dashboard/overview" element={<ProtectedRoute roles={ADMIN}><AdminOverview /></ProtectedRoute>} />
         <Route path="/dashboard/queue" element={<ProtectedRoute roles={[ROLES.DOCTOR, ROLES.RECEPTIONIST]}><QueuePage /></ProtectedRoute>} />
         <Route path="/dashboard/schedule" element={<ProtectedRoute roles={[ROLES.DOCTOR]}><DoctorSchedule /></ProtectedRoute>} />
         <Route path="/dashboard/availability" element={<ProtectedRoute roles={[ROLES.DOCTOR]}><DoctorAvailability /></ProtectedRoute>} />

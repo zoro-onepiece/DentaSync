@@ -145,9 +145,42 @@ export function printInvoice({ invoice, items = [], payments = [], clinicName = 
   );
 }
 
-/** Prescription document for the doctor's consultation panel. */
-export function printPrescription({ patientName, doctorName, notes, medication }) {
+/** Clinic analytics summary for the admin overview "Print Report" button. */
+export function printClinicReport({ clinicName = 'DentaSync', data }) {
+  const totalAppts = data.appointmentsByStatus.reduce((s, r) => s + Number(r.c), 0);
+
+  const byBranch = data.appointmentsByBranch
+    .map((b) => `<tr><td>${esc(b.branch)}</td><td class="right">${esc(b.appointments)}</td></tr>`)
+    .join('');
+
+  const byStatus = data.appointmentsByStatus
+    .map((r) => `<tr><td>${esc(String(r.status).replace(/_/g, ' '))}</td><td class="right">${esc(r.c)}</td></tr>`)
+    .join('');
+
   printHtml(
+    `${clinicName} — Clinic Report`,
+    `<h1>${esc(clinicName)} — Clinic Report</h1>
+     <p class="muted">Generated ${new Date().toLocaleString()}</p>
+     <h3>Summary</h3>
+     <div class="row"><strong>Total patients:</strong> ${esc(data.totalPatients)}</div>
+     <div class="row"><strong>Total appointments:</strong> ${esc(totalAppts)}</div>
+     <div class="row"><strong>Total revenue:</strong> ${money(data.totalRevenue)}</div>
+     <div class="row"><strong>Branches:</strong> ${esc(data.appointmentsByBranch.length)}</div>
+     <h3>Appointments by Branch</h3>
+     <table>
+       <thead><tr><th>Branch</th><th class="right">Appointments</th></tr></thead>
+       <tbody>${byBranch || '<tr><td colspan="2">No data</td></tr>'}</tbody>
+     </table>
+     <h3>Appointments by Status</h3>
+     <table>
+       <thead><tr><th>Status</th><th class="right">Count</th></tr></thead>
+       <tbody>${byStatus || '<tr><td colspan="2">No data</td></tr>'}</tbody>
+     </table>`
+  );
+}
+
+/** Prescription document for the doctor's consultation panel. */
+export function printPrescription({ patientName, doctorName, notes, medication }) {  printHtml(
     'Prescription',
     `<h1>℞ Prescription</h1>
      <div class="row"><strong>Patient:</strong> ${esc(patientName)}</div>

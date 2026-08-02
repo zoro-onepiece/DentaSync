@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Users, CalendarCheck, DollarSign, Building2 } from 'lucide-react';
+import { Users, CalendarCheck, DollarSign, Building2, Printer } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid } from 'recharts';
 import api from '../../lib/api.js';
-import { Card, StatCard } from '../../components/ui.jsx';
+import { Card, StatCard, Button } from '../../components/ui.jsx';
+import { printClinicReport } from '../../lib/print.js';
 import AiAssistant from '../../components/AiAssistant.jsx';
 
 const money = (n) => `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
 export default function AdminOverview() {
   const [data, setData] = useState(null);
+  const [clinicName, setClinicName] = useState('DentaSync');
   const [error, setError] = useState(null);
 
   useEffect(() => {
     api.get('/analytics/overview')
       .then((res) => setData(res.data.data))
       .catch((err) => setError(err.message));
+    api.get('/clinics/current')
+      .then((res) => setClinicName(res.data.data.clinic.name))
+      .catch(() => {});
   }, []);
 
   if (error) return <p className="text-red-600">{error}</p>;
@@ -22,7 +27,12 @@ export default function AdminOverview() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold">Clinic Overview</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Clinic Overview</h2>
+        <Button variant="outline" onClick={() => printClinicReport({ clinicName, data })}>
+          <Printer size={16} className="inline mr-1.5" /> Print Report
+        </Button>
+      </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Users} label="Patients" value={data.totalPatients} />
