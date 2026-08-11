@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // Vite proxies /api to the Express server in dev (see vite.config.js).
-const api = axios.create({ baseURL: '/api' });
+const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api',});
 
 // Attach the JWT from localStorage to every request.
 api.interceptors.request.use((config) => {

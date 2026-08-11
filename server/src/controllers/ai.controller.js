@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { asyncHandler, ok, HttpError } from '../utils/http.js';
 import { generate } from '../services/aiService.js';
+import { buildUserContext, buildSystemInstruction } from '../services/aiContext.js';
 
 const parse = (schema, body) => {
   const r = schema.safeParse(body);
@@ -39,11 +40,11 @@ const chatSchema = z.object({
   message: z.string().min(1, 'message is required'),
 });
 
+// Grounded chat: the caller's own tenant-scoped records are injected into the
+// system instruction so the model answers about *their* data (see aiContext.js).
 export const patientChat = asyncHandler(async (req, res) => {
   const { message } = parse(chatSchema, req.body);
-  const reply = await generate(
-    message,
-    'You are a friendly assistant for a dental clinic patient portal. Answer general questions about dental care, appointments, and clinic services. Do not provide medical diagnoses; advise patients to consult their dentist for clinical concerns.'
-  );
+  const context = await buildUserContext(req.user, req.clinicId);
+  const reply = await generate(message, buildSystemInstruction(req.user, context));
   return ok(res, { reply });
 });

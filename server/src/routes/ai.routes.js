@@ -11,6 +11,6 @@ router.use(requireFeature('ai_assistant'));
 
 router.post('/summarize-notes', authorize(ROLES.CLINIC_ADMIN, ROLES.DOCTOR), summarizeNotes);
 router.post('/suggest-slots', authorize(ROLES.CLINIC_ADMIN, ROLES.RECEPTIONIST), suggestSlots);
-router.post('/patient-chat', authorize(ROLES.CLINIC_ADMIN, ROLES.PATIENT), patientChat);
+router.post('/patient-chat', authorize(ROLES.CLINIC_ADMIN, ROLES.DOCTOR, ROLES.PATIENT), patientChat);
 
 export default router;
